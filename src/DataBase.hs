@@ -6,7 +6,7 @@ import System.Directory (listDirectory, doesDirectoryExist, doesFileExist)
 import System.FilePath ( (</>), takeExtension )
 import System.OsPath (encodeUtf)
 import Monatone.Common  (parseMetadata)
-import Monatone.Metadata  (Metadata(..), AudioProperties (duration))
+import Monatone.Metadata  (Metadata(..), AudioProperties (duration), AudioFormat(FLAC))
 import qualified Data.ByteString.Lazy as BL
 import Data.Aeson (encode, eitherDecode)
 import Data.Maybe ( fromMaybe )
@@ -16,6 +16,7 @@ import Control.Monad (filterM)
 import Control.Concurrent.STM
     (  newTVarIO,  TVar )
 import qualified Data.Text as T
+import Data.Bool (bool)
 
 initLibrary :: FilePath -> FilePath -> IO (TVar Library)
 initLibrary dir file = do
@@ -32,7 +33,7 @@ parseTrack file = do
     Left _ -> error "parse error"
     Right md -> pure $ Track { 
       path = T.pack file,
-      duration = fromIntegral $ fromMaybe 0 md.audioProperties.duration,
+      duration = bool id (*1000) (md.format == Monatone.Metadata.FLAC) $ fromIntegral $ fromMaybe 0 md.audioProperties.duration, -- для flac бак в библиотеке
       interval = 0,
       count = 0,
       lastPlay = Nothing,
